@@ -31,7 +31,6 @@ function extractData() {
     );
   }
 
-  // Build a map: personID -> { name, slots: [{ timestamp, label }] }
   const people = {};
 
   for (let i = 0; i < peopleIDs.length; i++) {
@@ -52,30 +51,42 @@ function extractData() {
 
     const date = new Date(ts * 1000);
 
-    // IMPORTANT:
-    // When2Meet's slot values behave like "clock time encoded in a timestamp-like number".
-    // We want the extension to match exactly what the site displays, with no viewer timezone shift.
-    // So format using UTC to preserve the encoded clock time.
-    const dayName = date.toLocaleDateString("en-US", {
-      weekday: "long",
-      timeZone: "UTC"
-    });
+    // When2Meet appears to use two timestamp styles:
+    // 1) recurring / non-dated events -> fake old years, should preserve clock time via UTC formatting
+    // 2) real dated events -> actual timestamps, should use normal local formatting
+    const isRealDatedEvent = date.getUTCFullYear() >= 2000;
 
-    // Recurring (non-dated) when2meet events use timestamps from ~1969-1978
-    const dateStr = date.getUTCFullYear() >= 2000
-      ? date.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          timeZone: "UTC"
-        })
-      : "";
+    let dayName, dateStr, timeStr;
 
-    const timeStr = date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "UTC"
-    });
+    if (isRealDatedEvent) {
+      dayName = date.toLocaleDateString("en-US", {
+        weekday: "long"
+      });
+
+      dateStr = date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+
+      timeStr = date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    } else {
+      dayName = date.toLocaleDateString("en-US", {
+        weekday: "long",
+        timeZone: "UTC"
+      });
+
+      dateStr = "";
+
+      timeStr = date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "UTC"
+      });
+    }
 
     for (const personID of who) {
       if (people[personID]) {
@@ -95,12 +106,15 @@ function extractData() {
   for (let s = 0; s < timeOfSlot.length; s++) {
     const ts = timeOfSlot[s];
     const date = new Date(ts * 1000);
+    const isRealDatedEvent = date.getUTCFullYear() >= 2000;
 
     daySet.add(
-      date.toLocaleDateString("en-US", {
-        weekday: "long",
-        timeZone: "UTC"
-      })
+      isRealDatedEvent
+        ? date.toLocaleDateString("en-US", { weekday: "long" })
+        : date.toLocaleDateString("en-US", {
+            weekday: "long",
+            timeZone: "UTC"
+          })
     );
   }
 

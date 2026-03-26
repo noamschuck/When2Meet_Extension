@@ -130,7 +130,8 @@ function buildSlotsData(people) {
 }
 
 function renderSlots() {
-  const dayFilter = filterDay.value;
+  const str = filterDay.value;
+  const dayFilter = str.split(" ")[0];
   const required  = Object.entries(selectedPeople).filter(([, t]) => t === "required").map(([n]) => n);
   const optional  = Object.entries(selectedPeople).filter(([, t]) => t === "optional").map(([n]) => n);
 
@@ -287,7 +288,8 @@ function renderFilterPills() {
 
 function renderPeople() {
   const nameFilter = filterName.value.trim().toLowerCase();
-  const dayFilter  = filterDay.value;
+  const str = filterDay.value;
+  const dayFilter = str.split(" ")[0];
 
   let people = allData.people.filter(p => {
     if (nameFilter && !p.name.toLowerCase().includes(nameFilter)) return false;
@@ -492,7 +494,8 @@ function makeBlock(startSlot, endSlot) {
 
 function renderDays() {
   const nameFilter = filterName.value.trim().toLowerCase();
-  const dayFilter  = filterDay.value;
+  const str = filterDay.value;
+  const dayFilter = str.split(" ")[0];
 
   let days = buildDayData(allData.people);
 
@@ -552,7 +555,8 @@ function buildDayCard(dayData) {
 // ── Excel export ──────────────────────────────────────────────────────────────
 
 function downloadExcel() {
-  const dayFilter = filterDay.value;
+  const str = filterDay.value;
+  const dayFilter = str.split(" ")[0];
   const required  = Object.entries(selectedPeople).filter(([, t]) => t === "required").map(([n]) => n);
 
   // Always export in slot-block format (most useful for spreadsheet analysis)

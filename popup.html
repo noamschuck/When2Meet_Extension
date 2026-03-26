@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>When2Meet Viewer</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">
+        <span class="logo-icon">⧖</span>
+        <span class="logo-text">when2meet<em>viewer</em></span>
+      </div>
+      <button id="btn-download" class="btn-download" title="Download Excel" disabled>
+        ↓ XLS
+      </button>
+    </header>
+
+    <div id="tabs" class="tabs hidden">
+      <button class="tab-btn active" data-tab="slots">Slots</button>
+      <button class="tab-btn" data-tab="people">People</button>
+      <button class="tab-btn" data-tab="days">Days</button>
+    </div>
+
+    <div id="controls" class="controls hidden">
+      <div class="filter-row">
+        <input id="filter-name" type="text" placeholder="Filter by name…" autocomplete="off" />
+        <select id="filter-day">
+          <option value="">All days</option>
+        </select>
+      </div>
+
+      <!-- Person picker: Slots tab only -->
+      <div id="slots-filter" class="slots-filter hidden">
+        <div class="person-autocomplete">
+          <input id="slots-person-input" type="text" placeholder="Add person to filter…" autocomplete="off" />
+          <div id="person-suggestions" class="person-suggestions hidden"></div>
+        </div>
+        <div id="slots-person-pills" class="slots-person-pills"></div>
+      </div>
+
+      <!-- Sort buttons: People tab only -->
+      <div id="sort-row" class="sort-row hidden">
+        <span class="sort-label">Sort by:</span>
+        <button class="sort-btn active" data-sort="name">Name</button>
+        <button class="sort-btn" data-sort="slots-desc">Most available</button>
+        <button class="sort-btn" data-sort="slots-asc">Least available</button>
+      </div>
+    </div>
+
+    <div id="status" class="status">Loading…</div>
+
+    <div id="results" class="results hidden"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -54,7 +54,9 @@ async function init() {
       return;
     }
 
-    allData.days.forEach(day => {
+    const dayOpts = makeFilterOpts(allData);
+
+    dayOpts.forEach(day => {
       const opt = document.createElement("option");
       opt.value = day;
       opt.textContent = day;
@@ -71,6 +73,19 @@ async function init() {
   } catch (e) {
     showError("Could not connect to the page.\n\nTry refreshing the when2meet tab, then reopening this popup.");
   }
+}
+
+function makeFilterOpts(allData) {
+  const seen = new Set();
+
+  for (const person of allData.people) {
+    for (const slot of person.slots) {
+        if(`${slot.date}` == "") seen.add(`${slot.day}`);
+        else seen.add(`${slot.day} (${slot.date})`);
+    }
+  }
+
+  return [...seen];
 }
 
 function showError(msg) {
@@ -103,6 +118,7 @@ function render() {
 // Flatten all day blocks into a single list sorted by people count desc.
 function buildSlotsData(people) {
   const days = buildDayData(people);
+  days.sort((a, b) => b.totalPersonSlots - a.totalPersonSlots);
   const blocks = [];
   for (const day of days) {
     for (const block of day.blocks) {
@@ -407,7 +423,6 @@ function buildDayData(people) {
   }
 
   const result = Object.values(dayMap);
-  result.sort((a, b) => b.totalPersonSlots - a.totalPersonSlots);
   return result;
 }
 

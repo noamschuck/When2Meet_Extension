@@ -19,14 +19,16 @@ function extractData() {
   // Firefox content scripts use Xray vision and can't directly see page-defined
   // JS globals via window — use wrappedJSObject to access the real page scope.
   const win = window.wrappedJSObject || window;
-  const timeOfSlot    = win.TimeOfSlot;
-  const availAtSlot   = win.AvailableAtSlot;
-  const peopleIDs     = win.PeopleIDs;
-  const peopleNames   = win.PeopleNames;
-  const availableIDs  = win.AvailableIDs;
+  const timeOfSlot   = win.TimeOfSlot;
+  const availAtSlot  = win.AvailableAtSlot;
+  const peopleIDs    = win.PeopleIDs;
+  const peopleNames  = win.PeopleNames;
+  const availableIDs = win.AvailableIDs;
 
   if (!timeOfSlot || !availAtSlot || !peopleIDs || !peopleNames) {
-    throw new Error("when2meet data not found. Make sure you're on a specific event page (URL looks like when2meet.com/?12345-Name), and that the page has fully loaded. Try refreshing and reopening the extension.");
+    throw new Error(
+      "when2meet data not found. Make sure you're on a specific event page (URL looks like when2meet.com/?12345-Name), and that the page has fully loaded. Try refreshing and reopening the extension."
+    );
   }
 
   // Build a map: personID -> { name, slots: [{ timestamp, label }] }
@@ -35,8 +37,10 @@ function extractData() {
   for (let i = 0; i < peopleIDs.length; i++) {
     const id = peopleIDs[i];
     const name = peopleNames[i];
+
     // Only include people who are in AvailableIDs (have submitted availability)
     if (availableIDs && availableIDs.indexOf(id) === -1) continue;
+
     people[id] = { id, name, slots: [] };
   }
 
@@ -47,12 +51,31 @@ function extractData() {
     if (!who || who.length === 0) continue;
 
     const date = new Date(ts * 1000);
-    const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
+
+    // IMPORTANT:
+    // When2Meet's slot values behave like "clock time encoded in a timestamp-like number".
+    // We want the extension to match exactly what the site displays, with no viewer timezone shift.
+    // So format using UTC to preserve the encoded clock time.
+    const dayName = date.toLocaleDateString("en-US", {
+      weekday: "long",
+      timeZone: "UTC"
+    });
+
     // Recurring (non-dated) when2meet events use timestamps from ~1969-1978
-    const dateStr = date.getFullYear() >= 2000
-      ? date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    const dateStr = date.getUTCFullYear() >= 2000
+      ? date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC"
+        })
       : "";
-    const timeStr = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+    const timeStr = date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC"
+    });
 
     for (const personID of who) {
       if (people[personID]) {
@@ -72,7 +95,13 @@ function extractData() {
   for (let s = 0; s < timeOfSlot.length; s++) {
     const ts = timeOfSlot[s];
     const date = new Date(ts * 1000);
-    daySet.add(date.toLocaleDateString("en-US", { weekday: "long" }));
+
+    daySet.add(
+      date.toLocaleDateString("en-US", {
+        weekday: "long",
+        timeZone: "UTC"
+      })
+    );
   }
 
   return {

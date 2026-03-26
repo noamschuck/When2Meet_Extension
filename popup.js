@@ -45,6 +45,9 @@ async function init() {
     }
 
     allData = resp.data;
+    console.clear();
+    //console.log("allData:", allData);
+    //console.log("allData JSON:", JSON.stringify(allData, null, 2));
 
     if (!allData.people.length) {
       showError("No availability data found on this page yet.");
@@ -306,12 +309,14 @@ function buildPersonCard(person) {
   for (const slot of person.slots) {
     if (!byDay[slot.day]) byDay[slot.day] = [];
     byDay[slot.day].push(slot);
+
   }
 
   const dayRanges = {};
   for (const [day, slots] of Object.entries(byDay)) {
     slots.sort((a, b) => a.timestamp - b.timestamp);
     dayRanges[day] = mergeIntoRanges(slots);
+    console.log(JSON.stringify(dayRanges[day]));
   }
 
   const firstDay = Object.keys(dayRanges)[0];
@@ -352,7 +357,7 @@ function mergeIntoRanges(slots) {
   if (!slots.length) return [];
   const ranges = [];
   let start = slots[0];
-  let prev  = slots[0];
+  let prev = slots[0];
 
   for (let i = 1; i < slots.length; i++) {
     const gap = slots[i].timestamp - prev.timestamp;
@@ -361,18 +366,16 @@ function mergeIntoRanges(slots) {
     } else {
       ranges.push(formatRange(start, prev));
       start = slots[i];
-      prev  = slots[i];
+      prev = slots[i];
     }
   }
+
   ranges.push(formatRange(start, prev));
   return ranges;
 }
 
 function formatRange(start, end) {
-  if (start.time === end.time) return start.time;
-  const endTs   = end.timestamp + 900;
-  const endDate = new Date(endTs * 1000);
-  const endStr  = endDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const endStr = addMinutesTo12HourTime(end.time, 15);
   return `${start.time} – ${endStr}`;
 }
 
@@ -435,10 +438,35 @@ function groupSlotsByPeople(sortedSlots) {
   return blocks;
 }
 
+function addMinutesTo12HourTime(timeStr, minutesToAdd) {
+  const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return timeStr;
+
+  let [, h, m, ampm] = match;
+  let hours = parseInt(h, 10);
+  let minutes = parseInt(m, 10);
+
+  ampm = ampm.toUpperCase();
+
+  if (ampm === "PM" && hours !== 12) hours += 12;
+  if (ampm === "AM" && hours === 12) hours = 0;
+
+  let totalMinutes = hours * 60 + minutes + minutesToAdd;
+  totalMinutes = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+
+  let outHours = Math.floor(totalMinutes / 60);
+  const outMinutes = totalMinutes % 60;
+
+  const outAmpm = outHours >= 12 ? "PM" : "AM";
+  outHours = outHours % 12;
+  if (outHours === 0) outHours = 12;
+
+  return `${outHours}:${String(outMinutes).padStart(2, "0")} ${outAmpm}`;
+}
+
 function makeBlock(startSlot, endSlot) {
-  const endTs   = endSlot.timestamp + 900;
-  const endDate = new Date(endTs * 1000);
-  const endTime = endDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const endTime = addMinutesTo12HourTime(endSlot.time, 15);
+
   return {
     startTimestamp: startSlot.timestamp,
     startTime: startSlot.time,

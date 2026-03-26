@@ -165,15 +165,35 @@ function buildSlotCard(block, required, optional) {
 
   const header = document.createElement("div");
   header.className = "slot-block-header";
-  header.innerHTML = `
-    <div class="slot-block-header-left">
-      <span class="slot-block-time">${escHtml(timeRange)}</span>
-      <span class="slot-block-day">${escHtml(dayLabel)}</span>
-    </div>
-    <span class="person-count">${block.people.length} ${block.people.length === 1 ? "person" : "people"}</span>
-  `;
+  
+  // left container
+  const left = document.createElement("div");
+  left.className = "slot-block-header-left";
+  
+  // time
+  const timeSpan = document.createElement("span");
+  timeSpan.className = "slot-block-time";
+  timeSpan.textContent = timeRange;
+  
+  // day
+  const daySpan = document.createElement("span");
+  daySpan.className = "slot-block-day";
+  daySpan.textContent = dayLabel;
+  
+  // append left side
+  left.appendChild(timeSpan);
+  left.appendChild(daySpan);
+  
+  // person count
+  const countSpan = document.createElement("span");
+  countSpan.className = "person-count";
+  countSpan.textContent = `${block.people.length} ${block.people.length === 1 ? "person" : "people"}`;
+  
+  // assemble header
+  header.appendChild(left);
+  header.appendChild(countSpan);
+  
   card.appendChild(header);
-
   const peopleEl = document.createElement("div");
   peopleEl.className = "block-people";
 
@@ -342,16 +362,42 @@ function buildPersonCard(person) {
     ? `${firstDay}: ${dayRanges[firstDay][0]}${Object.keys(dayRanges).length > 1 ? ` +${Object.keys(dayRanges).length - 1} more day(s)` : ""}`
     : "";
 
-  card.innerHTML = `
-    <div class="person-header">
-      <span class="person-name">${escHtml(person.name)}</span>
-      <span class="person-count">${person.slots.length} slot${person.slots.length !== 1 ? "s" : ""}</span>
-    </div>
-    <div class="person-preview">${escHtml(preview)}</div>
-    <div class="slot-list"></div>
-  `;
-
+  // clear card safely
+  card.replaceChildren();
+  
+  // header container
+  const header = document.createElement("div");
+  header.className = "person-header";
+  
+  // name
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "person-name";
+  nameSpan.textContent = person.name;
+  
+  // slot count
+  const countSpan = document.createElement("span");
+  countSpan.className = "person-count";
+  countSpan.textContent = `${person.slots.length} slot${person.slots.length !== 1 ? "s" : ""}`;
+  
+  // assemble header
+  header.appendChild(nameSpan);
+  header.appendChild(countSpan);
+  
+  // preview
+  const previewDiv = document.createElement("div");
+  previewDiv.className = "person-preview";
+  previewDiv.textContent = preview;
+  
   const slotList = card.querySelector(".slot-list");
+
+  // slot list container
+  slotList.className = "slot-list";
+  
+  // assemble card
+  card.appendChild(header);
+  card.appendChild(previewDiv);
+  card.appendChild(slotList);
+
 
   for (const [day, ranges] of Object.entries(dayRanges)) {
     const label = document.createElement("div");
@@ -525,26 +571,63 @@ function buildDayCard(dayData) {
 
   const header = document.createElement("div");
   header.className = "day-header";
-  header.innerHTML = `
-    <div class="day-header-left">
-      <span class="day-name">${escHtml(dayData.day)}</span>
-      ${dayData.date ? `<span class="day-date">${escHtml(dayData.date)}</span>` : ""}
-    </div>
-    <span class="person-count">${dayData.blocks.length} group${dayData.blocks.length !== 1 ? "s" : ""}</span>
-  `;
-  card.appendChild(header);
 
+  // left container
+  const left = document.createElement("div");
+  left.className = "day-header-left";
+  
+  // day name
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "day-name";
+  nameSpan.textContent = dayData.day;
+  left.appendChild(nameSpan);
+  
+  // optional date
+  if (dayData.date) {
+    const dateSpan = document.createElement("span");
+    dateSpan.className = "day-date";
+    dateSpan.textContent = dayData.date;
+    left.appendChild(dateSpan);
+  }
+  
+  // group count
+  const countSpan = document.createElement("span");
+  countSpan.className = "person-count";
+  countSpan.textContent = `${dayData.blocks.length} group${dayData.blocks.length !== 1 ? "s" : ""}`;
+  
+  // assemble
+  header.appendChild(left);
+  header.appendChild(countSpan);
+  
+  card.appendChild(header);
   const blockList = document.createElement("div");
   blockList.className = "day-block-list";
 
   for (const block of dayData.blocks) {
     const timeRange = `${block.startTime} – ${block.endTime}`;
-    const blockEl  = document.createElement("div");
+    const blockEl = document.createElement("div");
     blockEl.className = "day-block";
-    blockEl.innerHTML = `
-      <div class="block-time">${escHtml(timeRange)}</div>
-      <div class="block-people">${block.people.map(p => `<span class="person-pill">${escHtml(p)}</span>`).join("")}</div>
-    `;
+    
+    // time
+    const timeDiv = document.createElement("div");
+    timeDiv.className = "block-time";
+    timeDiv.textContent = timeRange;
+    
+    // people container
+    const peopleDiv = document.createElement("div");
+    peopleDiv.className = "block-people";
+    
+    for (const p of block.people) {
+      const pill = document.createElement("span");
+      pill.className = "person-pill";
+      pill.textContent = p;
+      peopleDiv.appendChild(pill);
+    }
+    
+    // assemble
+    blockEl.appendChild(timeDiv);
+    blockEl.appendChild(peopleDiv);
+    
     blockList.appendChild(blockEl);
   }
 
